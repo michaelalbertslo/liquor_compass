@@ -44,7 +44,7 @@ const float MAG_SCALE_Z = 0.981324f;
 // SERVO_SPEED: µs deviation from neutral when spinning; tune for
 //   desired rotation speed (100 = slow, 300 = fast).
 // =====================================================
-const int   SERVO_NEUTRAL   = 1460;   // µs — confirmed stop point from calibration scan
+const int   SERVO_NEUTRAL   = 1480;   // µs — confirmed stop point from calibration scan
 const float SERVO_DEAD_BAND = 10.0f;  // degrees — stop when within this
 const int   SERVO_SPEED     = 20;    // µs — spin speed offset from neutral
 // =====================================================
@@ -297,13 +297,19 @@ void loop() {
                                         stores[closest].lat, stores[closest].lon);
       float rel = wrapTo180(bearingTrue - heading_true); // signed error: negative=left, positive=right
 
-      if (fabs(rel) <= SERVO_DEAD_BAND) {
-        servo1.writeMicroseconds(SERVO_NEUTRAL);          // within 10° — stop
-      } else if (rel > 0) {
-        servo1.writeMicroseconds(SERVO_NEUTRAL + SERVO_SPEED); // turn right
+      if (fabs(rel) <= SERVO_DEAD_BAND) { // within 10° — stop
+        servo1.writeMicroseconds(SERVO_NEUTRAL);
+        servo1.detach();
       } else {
-        servo1.writeMicroseconds(SERVO_NEUTRAL - SERVO_SPEED); // turn left
-      }
+        if (!servo1.attached()) {
+          servo1.attach(servoPin);
+        }
+        if (rel > 0) {
+          servo1.writeMicroseconds(SERVO_NEUTRAL + SERVO_SPEED); // right
+        } else {
+          servo1.writeMicroseconds(SERVO_NEUTRAL - SERVO_SPEED); // left
+        }
+}
     } else {
       servo1.writeMicroseconds(SERVO_NEUTRAL);            // no fix — stop
     }
